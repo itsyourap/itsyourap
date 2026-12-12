@@ -80,7 +80,6 @@ status:
 | :-- | :-: | :-- |
 | `Nov 29` | ✔️ | Closed issue [#120](https://github.com/JFC-Group/JF-Customisation/issues/120) in [JFC-Group/JF-Customisation](https://github.com/JFC-Group/JF-Customisation) |
 | `Nov 19` | 🌍 | Open-sourced [itsyourap/jio-acs-sip-creds-vulnerability-poc](https://github.com/itsyourap/jio-acs-sip-creds-vulnerability-poc) |
-| `Nov 11` | 👀 | Reviewed PR [#1](None) in [itsyourap/RusTone](https://github.com/itsyourap/RusTone) |
 <!--END_SECTION:activity-->
 
 <details>
