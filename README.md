@@ -80,7 +80,6 @@ status:
 | :-- | :-: | :-- |
 | `Dec 19` | ❌ | Closed PR [#27](https://github.com/itsyourap/icloud-to-gphotos/pull/27) in [itsyourap/icloud-to-gphotos](https://github.com/itsyourap/icloud-to-gphotos) |
 | `Nov 29` | ✔️ | Closed issue [#120](https://github.com/JFC-Group/JF-Customisation/issues/120) in [JFC-Group/JF-Customisation](https://github.com/JFC-Group/JF-Customisation) |
-| `Nov 19` | 🌍 | Open-sourced [itsyourap/jio-acs-sip-creds-vulnerability-poc](https://github.com/itsyourap/jio-acs-sip-creds-vulnerability-poc) |
 <!--END_SECTION:activity-->
 
 <details>
