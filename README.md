@@ -79,6 +79,7 @@ status:
 | When | | What |
 | :-- | :-: | :-- |
 | `Dec 19` | ❌ | Closed PR [#27](https://github.com/itsyourap/icloud-to-gphotos/pull/27) in [itsyourap/icloud-to-gphotos](https://github.com/itsyourap/icloud-to-gphotos) |
+| `Dec 19` | ⬆️ | Pushed to `main` in [itsyourap/icloud-to-gphotos](https://github.com/itsyourap/icloud-to-gphotos) |
 | `Nov 29` | ✔️ | Closed issue [#120](https://github.com/JFC-Group/JF-Customisation/issues/120) in [JFC-Group/JF-Customisation](https://github.com/JFC-Group/JF-Customisation) |
 <!--END_SECTION:activity-->
 
