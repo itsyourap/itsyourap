@@ -29,7 +29,7 @@ jobs:
   update:
     name: Refresh profile README
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10 # normally 2-3 (commit search is paced); leaves room to wait out a rate limit
     env:
       PYTHONPATH: scripts
       PYTHONUNBUFFERED: "1"

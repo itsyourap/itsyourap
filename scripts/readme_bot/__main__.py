@@ -44,14 +44,22 @@ def cmd_activity() -> None:
 
 def cmd_github() -> None:
     from . import github
+    from .http import TransientError, warn
 
-    data = github.collect(LOGIN)
+    data = github.collect_profile_data(LOGIN)
     write(OUT / "stats.svg", cards.stats_card(data["stats"]))
     write(OUT / "streak.svg", cards.streak_card(data["streak"]))
-    write(OUT / "languages.svg", cards.languages_card(data["languages"], data["clock"]["sample"]))
-    write(OUT / "commit-clock.svg", cards.clock_card(data["clock"]))
     write(OUT / "contributions.svg", cards.contributions_card(data["recent_days"]))
     write(OUT / "trophies.svg", cards.trophies_card(data["stats"]))
+
+    # Commit search is the part GitHub rate-limits, so it runs last and may be skipped.
+    try:
+        data = github.collect_commit_data(LOGIN)
+    except TransientError as exc:
+        warn(f"Keeping the previous languages and commit-clock cards: {exc}")
+        return
+    write(OUT / "languages.svg", cards.languages_card(data["languages"], data["clock"]["sample"]))
+    write(OUT / "commit-clock.svg", cards.clock_card(data["clock"]))
 
 
 def cmd_wakatime() -> None:
@@ -72,12 +80,13 @@ def cmd_views() -> None:
     komarev only increments when GitHub's camo proxy fetches the image (the
     invisible pixel in README.md does that); any other user agent is a read.
     """
-    from .http import USER_AGENT
-    import urllib.request
+    from .http import TransientError, request_text, warn
 
-    req = urllib.request.Request(f"https://komarev.com/ghpvc/?username={LOGIN}&style=flat", headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(req, timeout=20) as resp:
-        svg = resp.read().decode()
+    try:
+        _, svg = request_text(f"https://komarev.com/ghpvc/?username={LOGIN}&style=flat", timeout=20)
+    except TransientError as exc:
+        warn(f"Keeping the previous profile-views badge: {exc}")
+        return
     numbers = re.findall(r">([\d,]+)<", svg)
     if not numbers:
         raise SystemExit("couldn't find a view count in komarev's response")

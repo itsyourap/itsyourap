@@ -4,11 +4,17 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 
 from .http import gh_graphql, gh_rest
+
+# Seconds between commit-search pages. GitHub's secondary rate limit cuts us off after
+# about 7 full pages within a minute (measured Dec 2026; 1s and 5s pauses both tripped it),
+# far below the documented 30 searches per minute. 12s keeps us at 4-5 pages per minute.
+SEARCH_PAUSE = 12.0
 
 PROFILE_QUERY = """
 query($login: String!) {
@@ -124,16 +130,18 @@ def compute_streaks(days: dict[str, int], today: date) -> dict:
 def fetch_recent_commits(login: str, max_commits: int = 1000) -> list[dict]:
     """The user's most recent commits (any repo, incl. private ones the token can see).
 
-    Commit search caps out at 1,000 results = 10 pages, fetched concurrently
-    (search allows 30 req/min). Far cheaper than walking every branch of every repo.
+    Commit search caps out at 1,000 results = 10 pages, fetched slowly on purpose
+    (see SEARCH_PAUSE), so this takes about two minutes.
     """
-    def page(n: int) -> list[dict]:
-        url = f"search/commits?q=author:{login}&sort=author-date&order=desc&per_page=100&page={n}"
-        return gh_rest(url).get("items", [])
-
-    with ThreadPoolExecutor(max_workers=5) as pool:
-        pages = list(pool.map(page, range(1, max_commits // 100 + 1)))
-    return [item for items in pages for item in items]
+    commits: list[dict] = []
+    for n in range(1, max_commits // 100 + 1):
+        if n > 1:
+            time.sleep(SEARCH_PAUSE)
+        items = gh_rest(f"search/commits?q=author:{login}&sort=author-date&order=desc&per_page=100&page={n}").get("items", [])
+        commits.extend(items)
+        if len(items) < 100:
+            break
+    return commits
 
 
 def compute_commit_clock(commits: list[dict]) -> dict:
@@ -240,18 +248,26 @@ def trophy_tier(category: str, value: float) -> str | None:
     return None
 
 
-def collect(login: str) -> dict:
-    today = datetime.now(timezone.utc).date()
+def collect_commit_data(login: str) -> dict:
+    """Languages and commit clock: everything that depends on commit search."""
     exclude = {x.strip().lower() for x in os.environ.get("LANG_EXCLUDE", "").split(",") if x.strip()}
+    commits = fetch_recent_commits(login)
+    repo_langs = fetch_repo_languages(sorted({c["repository"]["full_name"] for c in commits}))
+    return {
+        "languages": compute_languages(commits, repo_langs, exclude),
+        "clock": compute_commit_clock(commits),
+    }
 
-    # Independent queries run concurrently; the slowest one bounds the step.
-    with ThreadPoolExecutor(max_workers=4) as pool:
+
+def collect_profile_data(login: str) -> dict:
+    """Stats, streak and daily contributions: a few light GraphQL queries, no search."""
+    today = datetime.now(timezone.utc).date()
+
+    with ThreadPoolExecutor(max_workers=3) as pool:
         f_profile = pool.submit(fetch_profile, login)
         f_days = pool.submit(fetch_all_days, login)
         f_repos = pool.submit(fetch_repos, login)
-        f_commits = pool.submit(fetch_recent_commits, login)
-        profile, days, commits = f_profile.result(), f_days.result(), f_commits.result()
-        repo_langs = fetch_repo_languages(sorted({c["repository"]["full_name"] for c in commits}))
+        profile, days = f_profile.result(), f_days.result()
         repo_total, repo_nodes = f_repos.result()
     cc = profile["contributionsCollection"]
     stars = sum(r["stargazerCount"] for r in repo_nodes)
@@ -292,6 +308,4 @@ def collect(login: str) -> dict:
         "stats": stats,
         "streak": streak,
         "recent_days": recent,
-        "languages": compute_languages(commits, repo_langs, exclude),
-        "clock": compute_commit_clock(commits),
     }
